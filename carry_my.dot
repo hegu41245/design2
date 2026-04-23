@@ -1,0 +1,20 @@
+digraph carry {
+    rankdir=TB;
+    sig0 [shape=circle, label="$and0_Y"];
+    sig1 [shape=box, label="a"];
+    sig2 [shape=box, label="b"];
+    sig3 [shape=circle, label="$or1_Y"];
+    sig4 [shape=circle, label="x"];
+    sig5 [shape=box, label="c"];
+    sig6 [shape=box, label="cout"];
+    cell0 [shape=box, label="$and\n$and0"];
+    cell1 [shape=box, label="$or\n$or1"];
+    sig1 -> cell0 [label="A"];
+    sig2 -> cell0 [label="B"];
+    cell0 -> sig0 [label="Y"];
+    sig4 -> cell1 [label="A"];
+    sig5 -> cell1 [label="B"];
+    cell1 -> sig3 [label="Y"];
+    sig0 -> sig4 [style=dashed, label="="];
+    sig3 -> sig6 [style=dashed, label="="];
+}

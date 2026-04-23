@@ -1,0 +1,26 @@
+digraph carry {
+    rankdir=TB;
+    
+    // 输入节点
+    a [shape=box, label="a"];
+    b [shape=box, label="b"];
+    c [shape=box, label="c"];
+    
+    // 输出节点
+    cout [shape=box, label="cout"];
+    
+    // 内部节点
+    x [shape=circle, label="x"];
+    
+    // 逻辑单元
+    and0 [shape=box, label="$and0"];
+    or1 [shape=box, label="$or1"];
+    
+    // 连接关系
+    a -> and0;
+    b -> and0;
+    and0 -> x;
+    x -> or1;
+    c -> or1;
+    or1 -> cout;
+}
