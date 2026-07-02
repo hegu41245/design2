@@ -1,0 +1,12 @@
+read_verilog d:/design2/opt_cse/yosys_demo.v
+hierarchy -top rewrite_demo
+proc
+techmap
+opt_clean
+stat
+show -format dot -prefix d:/design2/opt_cse/out/builtin_before
+
+abc -script "+strash; rewrite; refactor; balance; rewrite; balance"
+opt_clean
+stat
+show -format dot -prefix d:/design2/opt_cse/out/builtin_after

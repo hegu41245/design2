@@ -1,0 +1,5 @@
+read_verilog opt_muxtree/muxtree1.v
+hierarchy -top uut
+show -format dot -prefix opt_muxtree/out/before
+opt_muxtree
+show -format dot -prefix opt_muxtree/out/after

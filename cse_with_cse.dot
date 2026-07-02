@@ -1,0 +1,36 @@
+digraph cse {
+    rankdir=TB;
+    sig0 [shape=circle, label="$and0_Y"];
+    sig1 [shape=box, label="a"];
+    sig2 [shape=box, label="b"];
+    sig3 [shape=circle, label="$and1_Y"];
+    sig4 [shape=box, label="c"];
+    sig5 [shape=circle, label="$or2_Y"];
+    sig6 [shape=circle, label="$and3_Y"];
+    sig7 [shape=box, label="d"];
+    sig8 [shape=circle, label="$or4_Y"];
+    sig9 [shape=box, label="y1"];
+    sig10 [shape=box, label="y2"];
+    cell0 [shape=box, label="$and\n$and0"];
+    cell1 [shape=box, label="$and\n$and1"];
+    cell2 [shape=box, label="$or\n$or2"];
+    cell3 [shape=box, label="$and\n$and3"];
+    cell4 [shape=box, label="$or\n$or4"];
+    sig1 -> cell0 [label="A"];
+    sig2 -> cell0 [label="B"];
+    cell0 -> sig0 [label="Y"];
+    sig0 -> cell1 [label="A"];
+    sig4 -> cell1 [label="B"];
+    cell1 -> sig3 [label="Y"];
+    sig3 -> cell2 [label="A"];
+    sig0 -> cell2 [label="B"];
+    cell2 -> sig5 [label="Y"];
+    sig0 -> cell3 [label="A"];
+    sig7 -> cell3 [label="B"];
+    cell3 -> sig6 [label="Y"];
+    sig6 -> cell4 [label="A"];
+    sig0 -> cell4 [label="B"];
+    cell4 -> sig8 [label="Y"];
+    sig5 -> sig9 [style=dashed, label="="];
+    sig8 -> sig10 [style=dashed, label="="];
+}

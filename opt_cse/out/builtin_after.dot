@@ -1,0 +1,12 @@
+digraph "rewrite_demo" {
+label="rewrite_demo";
+rankdir="LR";
+remincross=true;
+n1 [ shape=octagon, label="y", color="black", fontcolor="black"];
+n2 [ shape=octagon, label="c", color="black", fontcolor="black"];
+n3 [ shape=octagon, label="b", color="black", fontcolor="black"];
+n4 [ shape=octagon, label="a", color="black", fontcolor="black"];
+x0 [shape=point, ];
+x0:e -> n1:w [color="black", fontcolor="black", label=""];
+n4:e -> x0:w [color="black", fontcolor="black", label=""];
+}

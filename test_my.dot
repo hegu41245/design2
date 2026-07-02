@@ -4,8 +4,8 @@ digraph carry {
     sig1 [shape=box, label="a"];
     sig2 [shape=box, label="b"];
     sig3 [shape=circle, label="$or1_Y"];
-    sig4 [shape=circle, label="x"];
-    sig5 [shape=box, label="c"];
+    sig4 [shape=box, label="c"];
+    sig5 [shape=circle, label="x"];
     sig6 [shape=box, label="cout"];
     cell0 [shape=box, label="$and\n$and0"];
     cell1 [shape=box, label="$or\n$or1"];
@@ -15,6 +15,6 @@ digraph carry {
     sig4 -> cell1 [label="A"];
     sig5 -> cell1 [label="B"];
     cell1 -> sig3 [label="Y"];
-    sig0 -> sig4 [style=dashed, label="="];
+    sig0 -> sig5 [style=dashed, label="="];
     sig3 -> sig6 [style=dashed, label="="];
 }

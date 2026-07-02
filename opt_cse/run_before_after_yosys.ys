@@ -1,0 +1,11 @@
+read_verilog opt_cse/cse.v
+hierarchy -top m
+proc
+opt
+stat
+show -format dot -prefix opt_cse/out/yosys_before
+
+opt_cse_demo
+opt_clean
+stat
+show -format dot -prefix opt_cse/out/yosys_after

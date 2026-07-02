@@ -1,0 +1,24 @@
+digraph expr {
+    rankdir=TB;
+    sig0 [shape=circle, label="$not3_Y"];
+    sig1 [shape=box, label="b"];
+    sig2 [shape=circle, label="t0"];
+    sig3 [shape=box, label="a"];
+    sig4 [shape=circle, label="t1"];
+    sig5 [shape=box, label="1'0"];
+    sig6 [shape=circle, label="t2"];
+    sig7 [shape=box, label="y0"];
+    sig8 [shape=box, label="y1"];
+    sig9 [shape=box, label="y2"];
+    sig10 [shape=box, label="y3"];
+    cell0 [shape=box, label="$not\n$not3"];
+    sig1 -> cell0 [label="A"];
+    cell0 -> sig0 [label="Y"];
+    sig3 -> sig2 [style=dashed, label="="];
+    sig5 -> sig4 [style=dashed, label="="];
+    sig0 -> sig6 [style=dashed, label="="];
+    sig2 -> sig7 [style=dashed, label="="];
+    sig4 -> sig8 [style=dashed, label="="];
+    sig6 -> sig9 [style=dashed, label="="];
+    sig3 -> sig10 [style=dashed, label="="];
+}

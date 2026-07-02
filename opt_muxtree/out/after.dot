@@ -1,0 +1,18 @@
+digraph "uut" {
+label="uut";
+rankdir="LR";
+remincross=true;
+n3 [ shape=octagon, label="y", color="black", fontcolor="black"];
+n4 [ shape=octagon, label="a", color="black", fontcolor="black"];
+v0 [ label="2'11" ];
+c9 [ shape=record, label="{{<p5> A|<p6> B|<p7> S}|$2\n$mux|{<p8> Y}}",  ];
+x1 [shape=point, ];
+v2 [ label="2'01" ];
+x3 [shape=point, ];
+c9:p8:e -> x1:w [color="black", fontcolor="black", style="setlinewidth(3)", label=""];
+x3:e -> c9:p6:w [color="black", fontcolor="black", style="setlinewidth(3)", label=""];
+x1:e -> n3:w [color="black", fontcolor="black", style="setlinewidth(3)", label=""];
+n4:e -> c9:p7:w [color="black", fontcolor="black", label=""];
+v0:e -> c9:p5:w [color="black", fontcolor="black", style="setlinewidth(3)", label=""];
+v2:e -> x3:w [color="black", fontcolor="black", style="setlinewidth(3)", label=""];
+}

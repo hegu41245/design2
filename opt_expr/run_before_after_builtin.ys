@@ -1,0 +1,10 @@
+read_verilog d:/design2/opt_expr/yosys_demo.v
+hierarchy -top expr_demo
+stat
+show -format dot -prefix d:/design2/opt_expr/out/builtin_before
+
+opt_expr -full
+opt_clean
+stat
+show -format dot -prefix d:/design2/opt_expr/out/builtin_after
+

@@ -1,0 +1,11 @@
+read_verilog opt_expr/expr.v
+hierarchy -top m
+proc
+opt
+stat
+show -format dot -prefix opt_expr/out/yosys_before
+
+opt_expr_demo
+opt_clean
+stat
+show -format dot -prefix opt_expr/out/yosys_after

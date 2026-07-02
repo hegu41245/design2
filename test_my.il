@@ -26,8 +26,8 @@ parameter \A_WIDTH 1
 parameter \B_SIGNED 0
 parameter \B_WIDTH 1
 parameter \Y_WIDTH 1
-connect \A \x
-connect \B \c
+connect \A \c
+connect \B \x
 connect \Y $or1_Y
 end
 connect \x $and0_Y

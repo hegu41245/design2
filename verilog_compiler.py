@@ -1,6 +1,9 @@
 import re
 
 
+_CONST_RE = re.compile(r"^\d+'[01xz]$")
+
+
 class _ExprParser:
     _PREFIX_BP = 70
     _INFIX = {
@@ -75,7 +78,7 @@ class _ExprParser:
 
 
 class VerilogParser:
-    def __init__(self):
+    def __init__(self, opt_cse=True, opt_expr=False):
         self.module_name = ""
         self.inputs = []
         self.outputs = []
@@ -84,6 +87,8 @@ class VerilogParser:
         self.cells = []
         self.connects = []
         self.counter = 0
+        self.opt_cse = opt_cse
+        self.opt_expr = opt_expr
 
     @staticmethod
     def _parse_ansi_ports(code):
@@ -174,6 +179,10 @@ class VerilogParser:
                 tokens.append(ch)
                 i += 1
                 continue
+            if ch in ("0", "1"):
+                tokens.append(ch)
+                i += 1
+                continue
             if ch.isalpha() or ch == "_":
                 j = i + 1
                 while j < n and (expr[j].isalnum() or expr[j] == "_"):
@@ -188,13 +197,42 @@ class VerilogParser:
         tokens = self._tokenize_expr(expr)
         return _ExprParser(tokens).parse()
 
-    def _emit_expr_cells(self, expr):
+    @staticmethod
+    def _expr_key(expr):
         if not isinstance(expr, tuple):
+            return ("var", expr)
+
+        op, args = expr
+        if op == "not":
+            return ("not", VerilogParser._expr_key(args[0]))
+
+        if op not in {"and", "or", "add"}:
+            raise ValueError(f"unsupported operator: {op}")
+
+        child_keys = [VerilogParser._expr_key(a) for a in args]
+        child_keys.sort(key=repr)
+        k = child_keys[0]
+        for nk in child_keys[1:]:
+            a, b = sorted([k, nk], key=repr)
+            k = (op, a, b)
+        return k
+
+    def _emit_expr_cells(self, expr, memo=None):
+        if memo is None:
+            return self._emit_expr_cells_no_cse(expr)
+        return self._emit_expr_cells_cse(expr, memo)
+
+    def _emit_expr_cells_no_cse(self, expr):
+        if not isinstance(expr, tuple):
+            if expr == "0":
+                return [], "1'0"
+            if expr == "1":
+                return [], "1'1"
             return [], expr
 
         op, args = expr
         if op == "not":
-            child_cells, child_sig = self._emit_expr_cells(args[0])
+            child_cells, child_sig = self._emit_expr_cells_no_cse(args[0])
             cell_name = f"$not{self.counter}"
             self.counter += 1
             out_wire = f"{cell_name}_Y"
@@ -206,7 +244,7 @@ class VerilogParser:
         all_cells = []
         sigs = []
         for a in args:
-            cells, sig = self._emit_expr_cells(a)
+            cells, sig = self._emit_expr_cells_no_cse(a)
             all_cells.extend(cells)
             sigs.append(sig)
 
@@ -222,9 +260,78 @@ class VerilogParser:
             temp = out_wire
         return all_cells, temp
 
+    def _emit_expr_cells_cse(self, expr, memo):
+        key = self._expr_key(expr)
+        if key in memo:
+            return [], memo[key]
+
+        if not isinstance(expr, tuple):
+            if expr == "0":
+                memo[key] = "1'0"
+                return [], "1'0"
+            if expr == "1":
+                memo[key] = "1'1"
+                return [], "1'1"
+            memo[key] = expr
+            return [], expr
+
+        op, args = expr
+        if op == "not":
+            child_cells, child_sig = self._emit_expr_cells_cse(args[0], memo)
+            child_key = self._expr_key(args[0])
+            node_key = ("not", child_key)
+            if node_key in memo:
+                memo[key] = memo[node_key]
+                return child_cells, memo[node_key]
+            cell_name = f"$not{self.counter}"
+            self.counter += 1
+            out_wire = f"{cell_name}_Y"
+            memo[node_key] = out_wire
+            memo[key] = out_wire
+            return child_cells + [(cell_name, "$not", [child_sig], out_wire)], out_wire
+
+        if op not in {"and", "or", "add"}:
+            raise ValueError(f"unsupported operator: {op}")
+
+        all_cells = []
+        pairs = []
+        for a in args:
+            cells, sig = self._emit_expr_cells_cse(a, memo)
+            all_cells.extend(cells)
+            pairs.append((self._expr_key(a), sig))
+
+        if len(pairs) < 2:
+            memo[key] = pairs[0][1]
+            return all_cells, pairs[0][1]
+
+        pairs.sort(key=lambda x: repr(x[0]))
+        temp_k, temp_sig = pairs[0]
+        for next_k, next_sig in pairs[1:]:
+            a, b = sorted([temp_k, next_k], key=repr)
+            bin_k = (op, a, b)
+            if bin_k in memo:
+                temp_sig = memo[bin_k]
+                temp_k = bin_k
+                continue
+
+            sig_a = temp_sig if a == temp_k else next_sig
+            sig_b = next_sig if b == next_k else temp_sig
+            cell_name = f"${op}{self.counter}"
+            self.counter += 1
+            out_wire = f"{cell_name}_Y"
+            all_cells.append((cell_name, f"${op}", [sig_a, sig_b], out_wire))
+            memo[bin_k] = out_wire
+            temp_sig = out_wire
+            temp_k = bin_k
+
+        memo[key] = temp_sig
+        return all_cells, temp_sig
+
     @staticmethod
     def _fmt_sig(sig):
         if sig.startswith("$"):
+            return sig
+        if _CONST_RE.match(sig):
             return sig
         return f"\\{sig}"
 
@@ -232,12 +339,18 @@ class VerilogParser:
         self.counter = 0
         self.cells = []
         connects = []
+        memo = {} if self.opt_cse else None
 
         for lhs, rhs in self.assigns:
             expr = self.parse_expression(rhs)
-            new_cells, sig = self._emit_expr_cells(expr)
+            new_cells, sig = self._emit_expr_cells(expr, memo)
             self.cells.extend(new_cells)
             connects.append((lhs, sig))
+
+        if self.opt_expr:
+            from opt_expr.opt_expr import opt_expr
+
+            self.cells, connects = opt_expr(self.cells, connects)
 
         self.connects = connects
 
@@ -315,7 +428,7 @@ class VerilogParser:
         lines.append("    rankdir=TB;")
 
         for name, nid in sig_nodes.items():
-            if name in input_set or name in output_set:
+            if name in input_set or name in output_set or _CONST_RE.match(name):
                 shape = "box"
             else:
                 shape = "circle"
@@ -340,10 +453,10 @@ class VerilogParser:
         return "\n".join(lines) + "\n"
 
 
-def _compile_file(in_path, out_path, out_dot_path=None):
+def _compile_file(in_path, out_path, out_dot_path=None, opt_cse=True, opt_expr=False):
     with open(in_path, "r", encoding="utf-8") as f:
         code = f.read()
-    parser = VerilogParser()
+    parser = VerilogParser(opt_cse=opt_cse, opt_expr=opt_expr)
     parser.parse(code)
     rtlil = parser.generate_rtlil()
     with open(out_path, "w", encoding="utf-8") as f:
@@ -355,10 +468,10 @@ def _compile_file(in_path, out_path, out_dot_path=None):
 
 
 def main():
-    _compile_file("carry.v", "carry_my.il", "carry_my.dot")
-    _compile_file("op_exp0.v", "op_exp0_my.il", "op_exp0_my.dot")
+    _compile_file("carry.v", "carry_my.il", "carry_my.dot", opt_expr=True)
+    _compile_file("op_exp0.v", "op_exp0_my.il", "op_exp0_my.dot", opt_expr=True)
     try:
-        _compile_file("test.v", "test_my.il", "test_my.dot")
+        _compile_file("test.v", "test_my.il", "test_my.dot", opt_expr=True)
         print("test.v processed successfully!")
     except FileNotFoundError:
         pass
